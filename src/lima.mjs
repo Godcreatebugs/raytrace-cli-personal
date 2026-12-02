@@ -51,6 +51,17 @@ export function findLima() {
 }
 
 export const canDownload = () => Boolean(RELEASES[`${process.platform}-${process.arch}`]);
+/** Reads a Lima archive and reports interrupted downloads clearly. */
+export async function readLimaArchive(response) {
+  try {
+    return Buffer.from(await response.arrayBuffer());
+  } catch (error) {
+    throw new Error(
+      `Could not download Lima (${error.message}). Check your connection, or install Lima yourself: https://lima-vm.io/docs/installation/`,
+      { cause: error },
+    );
+  }
+}
 
 /** Lima's release for this machine, downloaded, checked and unpacked into ~/.raytrace/lima. */
 export async function downloadLima(say) {
@@ -62,7 +73,7 @@ export async function downloadLima(say) {
     throw new Error(`Could not download Lima (${error.message}). Check your connection, or install Lima yourself: https://lima-vm.io/docs/installation/`);
   }
   if (!response.ok) throw new Error(`Could not download Lima: HTTP ${response.status} from ${url}`);
-  const archive = Buffer.from(await response.arrayBuffer());
+    const archive = await readLimaArchive(response);
   if (createHash('sha256').update(archive).digest('hex') !== sha256) {
     throw new Error(`The Lima download did not match its pinned checksum, so it was not used. Install Lima yourself: https://lima-vm.io/docs/installation/`);
   }
